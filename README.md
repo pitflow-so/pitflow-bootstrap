@@ -3,14 +3,15 @@
 Bootstrap da infraestrutura compartilhada do Pitflow na AWS.
 
 Este repositório cria o bucket usado pelo backend do Terraform e o secret
-`pitflow/bootstrap` no AWS Secrets Manager. O Terraform gerencia somente o
-contêiner do secret. O conteúdo JSON é atualizado pelo GitHub Actions para que
-outros repositórios possam alterar apenas as chaves sob sua responsabilidade.
+`pitflow/bootstrap` no AWS Secrets Manager e a mensageria compartilhada da SAGA.
+O Terraform gerencia somente o contêiner do secret. O conteúdo JSON é atualizado
+pelo GitHub Actions para que outros repositórios possam alterar apenas as chaves
+sob sua responsabilidade.
 
 ## Responsabilidades
 
 - `pitflow-bootstrap`: cria o secret e mescla credenciais, nomes dos bancos e
-  configurações compartilhadas.
+  configurações compartilhadas; também cria as filas, DLQs e alarmes da SAGA.
 - `pitflow-database`: cria o RDS e atualiza os hosts e portas dos bancos sem
   substituir as outras chaves do secret.
 
@@ -24,8 +25,48 @@ Os arquivos ficam em `infra/terraform`:
 - `provider.tf`: configura Terraform, provider AWS e região.
 - `secret.tf`: cria o secret `pitflow/bootstrap`, sem gerenciar uma versão.
 - `outputs.tf`: expõe o nome do secret.
+- `sqs.tf`: cria filas SQS Standard, DLQs, redrive, criptografia e alarmes.
 - `backend.tf`: armazena o state no bucket S3
   `tfstate-backend-fiap-pitflow`.
+
+## Contrato da SAGA
+
+- ADR: `docs/adr/ADR-001-saga-messaging.md`;
+- AsyncAPI: `contracts/asyncapi/pitflow-saga-v1.yaml`.
+
+O contrato v1 usa envelope com `schemaVersion`, `messageId`, `type`,
+`occurredAt`, `correlationId`, `causationId`, `sagaId`, `serviceOrderId` e
+`payload`. Valores monetários são strings decimais acompanhadas de `BRL`.
+
+## Filas da SAGA
+
+| Consumidor | Fila | Visibility timeout |
+|---|---|---:|
+| Orchestrator | `service-order-orchestrator-queue` | 60 s |
+| Payment | `payment-command-queue` | 120 s |
+| Operation | `operation-command-queue` | 60 s |
+
+Todas são SQS Standard com:
+
+- long polling de 20 segundos;
+- retenção de quatro dias;
+- criptografia gerenciada pelo SQS;
+- DLQ com retenção de 14 dias;
+- redrive após cinco recebimentos;
+- alarme quando a DLQ possuir ao menos uma mensagem.
+
+### Permissão do EKS no Learner Lab
+
+O workflow não cria policies IAM porque a `LabRole` não deve administrar IAM.
+Depois do primeiro apply, execute:
+
+```bash
+terraform output -raw eks_saga_workloads_policy_json
+```
+
+No console AWS, crie uma policy com esse JSON e associe-a à
+`LabEksNodeRole`. Essa é uma limitação do laboratório. Em produção, usar EKS
+Pod Identity ou IRSA com uma role por microsserviço.
 
 Como os valores sensíveis não são enviados ao Terraform, eles não são
 armazenados no state deste repositório. Na primeira execução, o Terraform cria
