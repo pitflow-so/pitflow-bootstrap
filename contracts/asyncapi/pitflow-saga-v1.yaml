@@ -1,0 +1,334 @@
+asyncapi: 3.1.0
+info:
+  title: PitFlow Payment SAGA
+  version: 1.0.0
+  description: Contrato assíncrono entre Operation, Orchestrator e Payment.
+defaultContentType: application/json
+
+servers:
+  awsSqs:
+    host: sqs.us-east-1.amazonaws.com
+    protocol: sqs
+    description: Amazon SQS Standard em us-east-1.
+
+channels:
+  orchestrator:
+    address: service-order-orchestrator-queue
+    messages:
+      ServiceOrderBudgetApproved:
+        $ref: '#/components/messages/ServiceOrderBudgetApproved'
+      PaymentLinkCreated:
+        $ref: '#/components/messages/PaymentLinkCreated'
+      PaymentApproved:
+        $ref: '#/components/messages/PaymentApproved'
+      PaymentRejected:
+        $ref: '#/components/messages/PaymentRejected'
+      PaymentExpired:
+        $ref: '#/components/messages/PaymentExpired'
+      PaymentCreationFailed:
+        $ref: '#/components/messages/PaymentCreationFailed'
+      ServiceOrderAwaitingPayment:
+        $ref: '#/components/messages/ServiceOrderAwaitingPayment'
+      ServiceOrderReadyForExecution:
+        $ref: '#/components/messages/ServiceOrderReadyForExecution'
+  paymentCommands:
+    address: payment-command-queue
+    messages:
+      CreatePayment:
+        $ref: '#/components/messages/CreatePayment'
+  operationCommands:
+    address: operation-command-queue
+    messages:
+      MarkServiceOrderAwaitingPayment:
+        $ref: '#/components/messages/MarkServiceOrderAwaitingPayment'
+      MarkServiceOrderReadyForExecution:
+        $ref: '#/components/messages/MarkServiceOrderReadyForExecution'
+      CancelServiceOrderPayment:
+        $ref: '#/components/messages/CancelServiceOrderPayment'
+
+operations:
+  consumeOrchestratorEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orchestrator'
+  consumePaymentCommands:
+    action: receive
+    channel:
+      $ref: '#/channels/paymentCommands'
+  consumeOperationCommands:
+    action: receive
+    channel:
+      $ref: '#/channels/operationCommands'
+
+components:
+  messages:
+    ServiceOrderBudgetApproved:
+      name: ServiceOrderBudgetApproved
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: ServiceOrderBudgetApproved
+              payload:
+                $ref: '#/components/schemas/BudgetApprovedPayload'
+    CreatePayment:
+      name: CreatePayment
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: CreatePayment
+              payload:
+                $ref: '#/components/schemas/CreatePaymentPayload'
+    PaymentLinkCreated:
+      name: PaymentLinkCreated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: PaymentLinkCreated
+              payload:
+                $ref: '#/components/schemas/PaymentLinkCreatedPayload'
+    MarkServiceOrderAwaitingPayment:
+      name: MarkServiceOrderAwaitingPayment
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: MarkServiceOrderAwaitingPayment
+              payload:
+                $ref: '#/components/schemas/PaymentLinkCreatedPayload'
+    ServiceOrderAwaitingPayment:
+      name: ServiceOrderAwaitingPayment
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: ServiceOrderAwaitingPayment
+              payload:
+                $ref: '#/components/schemas/PaymentReferencePayload'
+    PaymentApproved:
+      name: PaymentApproved
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: PaymentApproved
+              payload:
+                $ref: '#/components/schemas/PaymentApprovedPayload'
+    PaymentRejected:
+      name: PaymentRejected
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: PaymentRejected
+              payload:
+                $ref: '#/components/schemas/PaymentFailurePayload'
+    PaymentExpired:
+      name: PaymentExpired
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: PaymentExpired
+              payload:
+                $ref: '#/components/schemas/PaymentFailurePayload'
+    PaymentCreationFailed:
+      name: PaymentCreationFailed
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: PaymentCreationFailed
+              payload:
+                $ref: '#/components/schemas/PaymentFailurePayload'
+    MarkServiceOrderReadyForExecution:
+      name: MarkServiceOrderReadyForExecution
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: MarkServiceOrderReadyForExecution
+              payload:
+                $ref: '#/components/schemas/PaymentReferencePayload'
+    ServiceOrderReadyForExecution:
+      name: ServiceOrderReadyForExecution
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: ServiceOrderReadyForExecution
+              payload:
+                $ref: '#/components/schemas/PaymentReferencePayload'
+    CancelServiceOrderPayment:
+      name: CancelServiceOrderPayment
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: CancelServiceOrderPayment
+              payload:
+                $ref: '#/components/schemas/PaymentFailurePayload'
+
+  schemas:
+    Envelope:
+      type: object
+      additionalProperties: false
+      required:
+        - schemaVersion
+        - messageId
+        - type
+        - occurredAt
+        - correlationId
+        - sagaId
+        - serviceOrderId
+        - payload
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        messageId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        causationId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        sagaId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: Nulo somente em ServiceOrderBudgetApproved; o Orchestrator cria a SAGA.
+        serviceOrderId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+          description: Valor decimal como string para evitar perda de precisão.
+        currency:
+          type: string
+          const: BRL
+
+    BudgetApprovedPayload:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+
+    CreatePaymentPayload:
+      type: object
+      additionalProperties: false
+      required: [amount, description, idempotencyKey]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        description:
+          type: string
+          maxLength: 255
+        idempotencyKey:
+          type: string
+          format: uuid
+
+    PaymentLinkCreatedPayload:
+      type: object
+      additionalProperties: false
+      required: [paymentId, preferenceId, checkoutUrl, expiresAt]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        preferenceId:
+          type: string
+        checkoutUrl:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    PaymentReferencePayload:
+      type: object
+      additionalProperties: false
+      required: [paymentId]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+
+    PaymentApprovedPayload:
+      type: object
+      additionalProperties: false
+      required: [paymentId, approvedAmount, externalPaymentId]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        approvedAmount:
+          $ref: '#/components/schemas/Money'
+        externalPaymentId:
+          type: string
+
+    PaymentFailurePayload:
+      type: object
+      additionalProperties: false
+      required: [reasonCode]
+      properties:
+        paymentId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        reasonCode:
+          type: string
+          maxLength: 100
+        reason:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
