@@ -68,9 +68,9 @@ ServiceOrderBudgetApproved
 
 ## IAM no laboratório
 
-O workflow do bootstrap usa `LabRole`, que não deve criar ou anexar políticas
+Como optei por utilizar minha conta da AWS o workflow do bootstrap usa `LabRole` que eu criei tentando replicar o laboratório, que não deve criar ou anexar políticas
 IAM. O Terraform gera `eks_saga_workloads_policy_json`; essa política deverá ser
-criada/anexada manualmente à `LabEksNodeRole` no console. Em ambiente comercial,
+criada/anexada manualmente à `LabEksNodeRole` (também criada por mim tentando simular o laboratório) no console. Em ambiente comercial,
 substituir pelo EKS Pod Identity ou IRSA, com uma role por serviço e permissões
 por fila.
 
