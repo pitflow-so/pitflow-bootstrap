@@ -25,7 +25,7 @@ resource "aws_sqs_queue" "saga_dlq" {
   for_each = local.saga_queues
 
   name                      = "${each.value.name}-dlq"
-  message_retention_seconds = 1209600
+  message_retention_seconds = 1209600 # 14 days
   sqs_managed_sse_enabled   = true
 
   tags = merge(local.common_tags, {
@@ -40,7 +40,7 @@ resource "aws_sqs_queue" "saga" {
   name                       = each.value.name
   delay_seconds              = 0
   max_message_size           = 262144
-  message_retention_seconds  = 345600
+  message_retention_seconds  = 345600 # 4 days
   receive_wait_time_seconds  = 20
   visibility_timeout_seconds = each.value.visibility_timeout_seconds
   sqs_managed_sse_enabled    = true
