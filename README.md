@@ -109,6 +109,7 @@ MOCK_MESSAGE
 MAIL_USERNAME
 MAIL_PASSWORD
 DATADOG_API_KEY
+MERCADO_PAGO_ACCESS_TOKEN
 ```
 
 Na primeira execução, os hosts são inicializados como string vazia e as portas
@@ -141,7 +142,12 @@ MOCK_MESSAGE
 MAIL_USERNAME
 MAIL_PASSWORD
 DATADOG_API_KEY
+MERCADO_PAGO_ACCESS_TOKEN
 ```
+
+`MERCADO_PAGO_ACCESS_TOKEN` deve receber o Access Token de teste da aplicação
+Checkout Pro. A Public Key não é necessária no fluxo atual, pois o cliente é
+redirecionado para o checkout hospedado e o backend não usa o SDK JavaScript.
 
 Autenticação na AWS:
 
