@@ -1,7 +1,7 @@
 asyncapi: 3.1.0
 info:
   title: PitFlow Payment SAGA
-  version: 1.0.0
+  version: 1.1.0
   description: Contrato assíncrono entre Operation, Orchestrator e Payment.
 defaultContentType: application/json
 
@@ -31,6 +31,8 @@ channels:
         $ref: '#/components/messages/ServiceOrderAwaitingPayment'
       ServiceOrderReadyForExecution:
         $ref: '#/components/messages/ServiceOrderReadyForExecution'
+      ServiceOrderCancelled:
+        $ref: '#/components/messages/ServiceOrderCancelled'
   paymentCommands:
     address: payment-command-queue
     messages:
@@ -43,8 +45,8 @@ channels:
         $ref: '#/components/messages/MarkServiceOrderAwaitingPayment'
       MarkServiceOrderReadyForExecution:
         $ref: '#/components/messages/MarkServiceOrderReadyForExecution'
-      CancelServiceOrderPayment:
-        $ref: '#/components/messages/CancelServiceOrderPayment'
+      CancelServiceOrder:
+        $ref: '#/components/messages/CancelServiceOrder'
 
 operations:
   consumeOrchestratorEvents:
@@ -183,15 +185,26 @@ components:
                 const: ServiceOrderReadyForExecution
               payload:
                 $ref: '#/components/schemas/PaymentReferencePayload'
-    CancelServiceOrderPayment:
-      name: CancelServiceOrderPayment
+    CancelServiceOrder:
+      name: CancelServiceOrder
       payload:
         allOf:
           - $ref: '#/components/schemas/Envelope'
           - type: object
             properties:
               type:
-                const: CancelServiceOrderPayment
+                const: CancelServiceOrder
+              payload:
+                $ref: '#/components/schemas/PaymentFailurePayload'
+    ServiceOrderCancelled:
+      name: ServiceOrderCancelled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: ServiceOrderCancelled
               payload:
                 $ref: '#/components/schemas/PaymentFailurePayload'
 
@@ -317,7 +330,7 @@ components:
     PaymentFailurePayload:
       type: object
       additionalProperties: false
-      required: [reasonCode]
+      required: [paymentId, reason]
       properties:
         paymentId:
           type:
