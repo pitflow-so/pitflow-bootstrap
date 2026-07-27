@@ -110,6 +110,7 @@ MAIL_USERNAME
 MAIL_PASSWORD
 DATADOG_API_KEY
 MERCADO_PAGO_ACCESS_TOKEN
+MERCADO_PAGO_WEBHOOK_SECRET
 ```
 
 Na primeira execução, os hosts são inicializados como string vazia e as portas
@@ -143,11 +144,14 @@ MAIL_USERNAME
 MAIL_PASSWORD
 DATADOG_API_KEY
 MERCADO_PAGO_ACCESS_TOKEN
+MERCADO_PAGO_WEBHOOK_SECRET
 ```
 
 `MERCADO_PAGO_ACCESS_TOKEN` deve receber o Access Token de teste da aplicação
 Checkout Pro. A Public Key não é necessária no fluxo atual, pois o cliente é
 redirecionado para o checkout hospedado e o backend não usa o SDK JavaScript.
+`MERCADO_PAGO_WEBHOOK_SECRET` deve receber a assinatura secreta gerada em
+**Suas integrações > Webhooks > Configurar notificações**.
 
 Autenticação na AWS:
 

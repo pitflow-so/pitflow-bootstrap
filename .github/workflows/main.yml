@@ -104,6 +104,7 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
           MERCADO_PAGO_ACCESS_TOKEN: ${{ secrets.MERCADO_PAGO_ACCESS_TOKEN }}
+          MERCADO_PAGO_WEBHOOK_SECRET: ${{ secrets.MERCADO_PAGO_WEBHOOK_SECRET }}
         run: |
           set -euo pipefail
 
@@ -122,6 +123,7 @@ jobs:
             MAIL_PASSWORD
             DATADOG_API_KEY
             MERCADO_PAGO_ACCESS_TOKEN
+            MERCADO_PAGO_WEBHOOK_SECRET
           )
 
           for secret_name in "${required_secrets[@]}"; do
@@ -153,6 +155,7 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
           MERCADO_PAGO_ACCESS_TOKEN: ${{ secrets.MERCADO_PAGO_ACCESS_TOKEN }}
+          MERCADO_PAGO_WEBHOOK_SECRET: ${{ secrets.MERCADO_PAGO_WEBHOOK_SECRET }}
         run: |
           set -euo pipefail
 
@@ -188,7 +191,8 @@ jobs:
               MAIL_USERNAME: env.MAIL_USERNAME,
               MAIL_PASSWORD: env.MAIL_PASSWORD,
               DATADOG_API_KEY: env.DATADOG_API_KEY,
-              MERCADO_PAGO_ACCESS_TOKEN: env.MERCADO_PAGO_ACCESS_TOKEN
+              MERCADO_PAGO_ACCESS_TOKEN: env.MERCADO_PAGO_ACCESS_TOKEN,
+              MERCADO_PAGO_WEBHOOK_SECRET: env.MERCADO_PAGO_WEBHOOK_SECRET
             }
             | .PITFLOW_OPERATION_DB_HOST //= ""
             | .PITFLOW_OPERATION_DB_PORT //= "5432"
