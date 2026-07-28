@@ -1,8 +1,85 @@
 # Arquitetura geral do PitFlow
 
-Este diagrama representa a arquitetura final implantada na AWS, incluindo os
-microsserviços, seus bancos, a entrada pública e a comunicação síncrona e
-assíncrona da SAGA de pagamento.
+Este documento apresenta a arquitetura final em dois níveis. A primeira visão
+é indicada para apresentação e leitura rápida. A segunda detalha os componentes
+implantados na AWS e as integrações da SAGA de pagamento.
+
+## Visão geral simplificada
+
+```mermaid
+flowchart LR
+    client["Clientes e mecânicos"]
+    edge["API Gateway<br/>+ ALB / Ingress"]
+
+    subgraph services["Microsserviços no EKS"]
+        registry["Registry<br/>cadastros"]
+        inventory["Inventory<br/>catálogo e estoque"]
+        operation["Operation<br/>ordens e orçamentos"]
+        payment["Payment<br/>checkout e pagamentos"]
+        orchestrator["Orchestrator<br/>SAGA"]
+    end
+
+    subgraph databases["Persistência isolada"]
+        registryDb[("PostgreSQL<br/>Registry")]
+        inventoryDb[("PostgreSQL<br/>Inventory")]
+        operationDb[("PostgreSQL<br/>Operation")]
+        paymentDb[("PostgreSQL<br/>Payment")]
+        sagaDb[("DynamoDB<br/>Orchestrator")]
+    end
+
+    subgraph queues["Filas SQS da SAGA"]
+        sagaQueue["Eventos para<br/>Orchestrator"]
+        paymentQueue["Comandos para<br/>Payment"]
+        operationQueue["Comandos para<br/>Operation"]
+    end
+
+    client -->|"HTTPS"| edge
+    edge --> registry
+    edge --> inventory
+    edge --> operation
+    edge --> payment
+
+    registry --> registryDb
+    inventory --> inventoryDb
+    operation --> operationDb
+    payment --> paymentDb
+    orchestrator --> sagaDb
+
+    operation -.->|"eventos"| sagaQueue
+    payment -.->|"eventos"| sagaQueue
+    sagaQueue -.-> orchestrator
+    orchestrator -.-> paymentQueue
+    paymentQueue -.-> payment
+    orchestrator -.-> operationQueue
+    operationQueue -.-> operation
+
+    classDef actor fill:#FFF6D8,stroke:#C6A84B,color:#3F3515;
+    classDef edgeNode fill:#E8F3FF,stroke:#79A8D8,color:#173B5F;
+    classDef registryNode fill:#E5F7EE,stroke:#75B798,color:#204C38;
+    classDef inventoryNode fill:#FFF4D9,stroke:#D8B76A,color:#574319;
+    classDef operationNode fill:#FDE9DF,stroke:#D89A7B,color:#59301F;
+    classDef paymentNode fill:#EEE8FF,stroke:#A996D8,color:#382A64;
+    classDef orchestratorNode fill:#FFE8F0,stroke:#D494AB,color:#5F283B;
+    classDef databaseNode fill:#F3F0F7,stroke:#A69AAF,color:#39323F;
+    classDef queueNode fill:#E5F5F7,stroke:#75B3BB,color:#20484D;
+
+    class client actor;
+    class edge edgeNode;
+    class registry registryNode;
+    class inventory inventoryNode;
+    class operation operationNode;
+    class payment paymentNode;
+    class orchestrator orchestratorNode;
+    class registryDb,inventoryDb,operationDb,paymentDb,sagaDb databaseNode;
+    class sagaQueue,paymentQueue,operationQueue queueNode;
+```
+
+As setas contínuas representam acesso síncrono e persistência. As setas
+pontilhadas representam a comunicação assíncrona da SAGA. Registry e Inventory
+atendem ao domínio de ordens de forma síncrona, mas não participam diretamente
+da SAGA de pagamento.
+
+## Visão técnica da implantação
 
 ```mermaid
 flowchart TB
@@ -102,17 +179,27 @@ flowchart TB
     orchestrator -.-> agent
     agent -.->|"telemetria"| dd
 
-    classDef actor fill:#fff4cc,stroke:#a66f00,color:#332200;
-    classDef edgeNode fill:#e6f2ff,stroke:#2f6fad,color:#102a43;
-    classDef service fill:#e8f5e9,stroke:#388e3c,color:#173b19;
-    classDef message fill:#fff3e0,stroke:#ef6c00,color:#4e2600;
-    classDef database fill:#f3e5f5,stroke:#7b1fa2,color:#32103d;
-    classDef externalNode fill:#f5f5f5,stroke:#616161,color:#212121;
-    classDef platform fill:#e0f7fa,stroke:#00838f,color:#123b40;
+    classDef actor fill:#FFF6D8,stroke:#C6A84B,color:#3F3515;
+    classDef edgeNode fill:#E8F3FF,stroke:#79A8D8,color:#173B5F;
+    classDef lambdaNode fill:#E6F5FF,stroke:#7BAFCB,color:#214659;
+    classDef registryNode fill:#E5F7EE,stroke:#75B798,color:#204C38;
+    classDef inventoryNode fill:#FFF4D9,stroke:#D8B76A,color:#574319;
+    classDef operationNode fill:#FDE9DF,stroke:#D89A7B,color:#59301F;
+    classDef paymentNode fill:#EEE8FF,stroke:#A996D8,color:#382A64;
+    classDef orchestratorNode fill:#FFE8F0,stroke:#D494AB,color:#5F283B;
+    classDef message fill:#E5F5F7,stroke:#75B3BB,color:#20484D;
+    classDef database fill:#F3F0F7,stroke:#A69AAF,color:#39323F;
+    classDef externalNode fill:#F3F4F6,stroke:#9CA3AF,color:#30343B;
+    classDef platform fill:#E4F6F3,stroke:#77B6AC,color:#214B45;
 
     class user actor;
     class api,alb edgeNode;
-    class auth,budget,registry,inventory,operation,payment,orchestrator service;
+    class auth,budget lambdaNode;
+    class registry registryNode;
+    class inventory inventoryNode;
+    class operation operationNode;
+    class payment paymentNode;
+    class orchestrator orchestratorNode;
     class sagaQueue,paymentQueue,operationQueue,sagaDlq,paymentDlq,operationDlq message;
     class registryDb,inventoryDb,operationDb,paymentDb,orchestratorDb database;
     class mp,mail,dd externalNode;
