@@ -31,6 +31,7 @@ Os arquivos ficam em `infra/terraform`:
 
 ## Contrato da SAGA
 
+- [Diagrama geral da arquitetura](docs/ARCHITECTURE.md);
 - [ADR — SAGA orquestrada e mensageria SQS](docs/adr/ADR-001-saga-messaging.md);
 - [Contrato AsyncAPI](contracts/asyncapi/pitflow-saga-v1.yaml).
 
