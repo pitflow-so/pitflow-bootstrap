@@ -31,8 +31,21 @@ Os arquivos ficam em `infra/terraform`:
 
 ## Contrato da SAGA
 
-- ADR: `docs/adr/ADR-001-saga-messaging.md`;
-- AsyncAPI: `contracts/asyncapi/pitflow-saga-v1.yaml`.
+- [ADR — SAGA orquestrada e mensageria SQS](docs/adr/ADR-001-saga-messaging.md);
+- [Contrato AsyncAPI](contracts/asyncapi/pitflow-saga-v1.yaml).
+
+## Documentação das APIs publicadas
+
+| Serviço HTTP | Swagger | OpenAPI |
+|---|---|---|
+| Operation | [Swagger](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/operation/swagger-ui/index.html) | [OpenAPI](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/operation/v3/api-docs) |
+| Registry | [Swagger](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/registry/swagger-ui/index.html) | [OpenAPI](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/registry/v3/api-docs) |
+| Inventory | [Swagger](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/inventory/swagger-ui/index.html) | [OpenAPI](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/inventory/v3/api-docs) |
+| Payment | [Swagger](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/payment/swagger-ui/index.html) | [OpenAPI](https://85ufbygqvi.execute-api.us-east-1.amazonaws.com/payment/v3/api-docs) |
+
+O Orchestrator não expõe API REST de negócio; seus contratos são assíncronos e
+estão no AsyncAPI. Os quatro links Swagger foram validados com HTTP 200 em
+27/07/2026.
 
 O contrato v1 usa envelope com `schemaVersion`, `messageId`, `type`,
 `occurredAt`, `correlationId`, `causationId`, `sagaId`, `serviceOrderId` e
